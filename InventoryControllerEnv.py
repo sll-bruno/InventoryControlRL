@@ -15,19 +15,19 @@ class InventoryEnv:
 
         self.action_space = list(range(self.C_max + 1))
 
-        self.q = 0
+        self.v = 0
         self.i = 0
-        self.w = 0
+        self.d = 0
         self.t = 0
 
         self.isDeterministic = deterministic
 
     def _get_demand(self):
 
-        if self.W < 5:
-            lambda_val = 2
+        if self.d < 5:
+            lambda_val = 8
         else:
-            lambda_val = 4
+            lambda_val = 10
 
         if self.isDeterministic:
             return lambda_val
@@ -36,29 +36,29 @@ class InventoryEnv:
 
     def step(self, action):
         done = False
-        
-        self.Q = min(self.C_max, self.q + self.i)
+
+        self.v = min(self.C_max, self.v + self.i)
 
         demand = self._get_demand()
-        sold = min(self.q, demand)
-        lost_sales = max(0, demand - self.Q)
+        sold = min(self.v, demand)
+        lost_sales = max(0, demand - self.v)
 
-        self.Q = max(0, self.Q - sold)
+        self.v = max(0, self.v - sold)
 
         receita = sold * self.unit_price
 
         if action > 0:
-            order_cost = self.cost_fixed + (action * self.cost_unit)
+            order_cost = self.ship_cost + (action * self.unit_cost)
         else:
             order_cost = 0
 
-        holding_cost = self.Q * self.hold_cost
+        holding_cost = self.v * self.hold_cost
         penalty = lost_sales * self.penalty_lost
         reward = receita - order_cost - holding_cost - penalty
 
         ### Atualização de estado
-        self.I = action
-        self.w = (self.w + 1) % 7
+        self.i = action
+        self.d = (self.d + 1) % 7
         self.t += 1
         
         if self.t >= self.max_days:
@@ -66,18 +66,18 @@ class InventoryEnv:
         else:
             done = False
 
-        state = (self.q, self.i, self.w)
+        state = (self.v, self.i, self.d)
 
         return state, reward, done
 
     def reset(self):
         """
-        Reinicia o ambiente para o início de um novo episódio e retorna o estado inicial (Q,I,W)
+        Reinicia o ambiente para o início de um novo episódio e retorna o estado inicial (V,I,D)
         """
 
-        self.q = 5 # Começa com algum estoque
-        self.i = 0
-        self.w = 0
+        self.v = np.random.choice(range( (self.C_max + 1)//2 ))  
+        self.i = np.random.choice(range( (self.C_max + 1)//2))  
+        self.d = np.random.choice(range(7))
         self.t = 0
 
-        return (self.q,self.i, self.w)
+        return (self.v,self.i, self.d)
