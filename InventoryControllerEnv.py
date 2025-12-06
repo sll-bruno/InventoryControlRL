@@ -19,15 +19,16 @@ class InventoryEnv:
         self.i = 0
         self.d = 0
         self.t = 0
+        self.last_demand = 0
 
         self.isDeterministic = deterministic
 
     def _get_demand(self):
 
         if self.d < 5:
-            lambda_val = 8
+            lambda_val = 3
         else:
-            lambda_val = 10
+            lambda_val = 6
 
         if self.isDeterministic:
             return lambda_val
@@ -40,6 +41,7 @@ class InventoryEnv:
         self.v = min(self.C_max, self.v + self.i)
 
         demand = self._get_demand()
+        self.last_demand = demand
         sold = min(self.v, demand)
         lost_sales = max(0, demand - self.v)
 
@@ -79,5 +81,6 @@ class InventoryEnv:
         self.i = np.random.choice(range( (self.C_max + 1)//2))  
         self.d = np.random.choice(range(7))
         self.t = 0
+        self.last_demand = 0
 
         return (self.v,self.i, self.d)
